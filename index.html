@@ -1,24 +1,36 @@
 <!DOCTYPE html>
 <html lang="pt-br">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard de Leads - Supabase</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
         :root {
-            --primary-color: #14b8a6; /* teal-500 */
-            --primary-color-hover: #0d9488; /* teal-600 */
-            --secondary-color: #64748b; /* slate-500 */
-            --secondary-color-hover: #475569; /* slate-600 */
-            --background-color: #f8f7f4; /* cream */
+            --primary-color: #14b8a6;
+            /* teal-500 */
+            --primary-color-hover: #0d9488;
+            /* teal-600 */
+            --secondary-color: #64748b;
+            /* slate-500 */
+            --secondary-color-hover: #475569;
+            /* slate-600 */
+            --background-color: #f8f7f4;
+            /* cream */
             --card-background-color: #ffffff;
-            --text-color: #334155; /* slate-700 */
-            --text-light-color: #64748b; /* slate-500 */
-            --border-color: #e2e8f0; /* slate-200 */
-            --success-color: #22c55e; /* green-500 */
-            --error-color: #ef4444; /* red-500 */
+            --text-color: #334155;
+            /* slate-700 */
+            --text-light-color: #64748b;
+            /* slate-500 */
+            --border-color: #e2e8f0;
+            /* slate-200 */
+            --success-color: #22c55e;
+            /* green-500 */
+            --error-color: #ef4444;
+            /* red-500 */
 
             --spacing-xs: 8px;
             --spacing-sm: 12px;
@@ -35,15 +47,21 @@
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --background-color: #1a1a1a; /* charcoal */
+                --background-color: #1a1a1a;
+                /* charcoal */
                 --card-background-color: #2a2a2a;
-                --text-color: #e2e8f0; /* slate-200 */
-                --text-light-color: #94a3b8; /* slate-400 */
-                --border-color: #475569; /* slate-600 */
+                --text-color: #e2e8f0;
+                /* slate-200 */
+                --text-light-color: #94a3b8;
+                /* slate-400 */
+                --border-color: #475569;
+                /* slate-600 */
             }
         }
-        
-        *, *::before, *::after {
+
+        *,
+        *::before,
+        *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -80,7 +98,8 @@
             margin-top: var(--spacing-xs);
         }
 
-        #config-section, #admin-management-section {
+        #config-section,
+        #admin-management-section {
             background-color: var(--card-background-color);
             padding: var(--spacing-xl);
             border-radius: var(--border-radius-large);
@@ -91,48 +110,246 @@
             margin-right: auto;
         }
 
-        .form-group { margin-bottom: var(--spacing-md); }
-        .form-group label { display: block; font-weight: 500; margin-bottom: var(--spacing-xs); font-size: 14px; }
-        .form-group input { width: 100%; padding: var(--spacing-sm); border: 1px solid var(--border-color); border-radius: var(--border-radius-base); background-color: var(--background-color); color: var(--text-color); font-size: 16px; }
-        .form-group input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2); }
+        .form-group {
+            margin-bottom: var(--spacing-md);
+        }
 
-        fieldset { border: 1px solid var(--border-color); padding: var(--spacing-md); border-radius: var(--border-radius-base); margin-top: var(--spacing-lg); }
-        legend { padding: 0 var(--spacing-xs); font-weight: 500; font-size: 14px; color: var(--text-light-color); }
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: var(--spacing-xs);
+            font-size: 14px;
+        }
 
-        .button-group { display: flex; gap: var(--spacing-md); margin-top: var(--spacing-md); }
+        .form-group input {
+            width: 100%;
+            padding: var(--spacing-sm);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-base);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            font-size: 16px;
+        }
 
-        button { padding: var(--spacing-sm) var(--spacing-lg); border: none; border-radius: var(--border-radius-base); background-color: var(--primary-color); color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.2s ease; }
-        .button-group button { width: 100%; }
-        button:hover { background-color: var(--primary-color-hover); }
-        button:disabled { background-color: var(--text-light-color); cursor: not-allowed; }
-        button.secondary { background-color: var(--secondary-color); }
-        button.secondary:hover { background-color: var(--secondary-color-hover); }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
+        }
 
-        #status-message { margin-top: var(--spacing-md); text-align: center; font-weight: 500; }
-        .status-success { color: var(--success-color); }
-        .status-error { color: var(--error-color); }
+        fieldset {
+            border: 1px solid var(--border-color);
+            padding: var(--spacing-md);
+            border-radius: var(--border-radius-base);
+            margin-top: var(--spacing-lg);
+        }
 
-        #dashboard-grid { display: grid; gap: var(--spacing-xl); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-        .metric-card { background-color: var(--card-background-color); padding: var(--spacing-xl); border-radius: var(--border-radius-large); box-shadow: var(--shadow-base); transition: transform 0.2s ease, box-shadow 0.2s ease; }
-        .metric-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
-        .metric-card h2 { font-size: 14px; font-weight: 500; color: var(--text-light-color); display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-        .metric-card-subtitle { font-size: 12px; font-weight: 400; }
-        .metric-card p { font-size: 30px; font-weight: 600; margin-top: var(--spacing-xs); color: var(--primary-color); }
+        legend {
+            padding: 0 var(--spacing-xs);
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--text-light-color);
+        }
 
-        .hidden { display: none; }
-        
-        #loader { display: flex; justify-content: center; align-items: center; padding: var(--spacing-2xl); }
-        .spinner { border: 4px solid rgba(0, 0, 0, 0.1); width: 36px; height: 36px; border-radius: 50%; border-left-color: var(--primary-color); animation: spin 1s ease infinite; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .button-group {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-top: var(--spacing-md);
+        }
+
+        button {
+            padding: var(--spacing-sm) var(--spacing-lg);
+            border: none;
+            border-radius: var(--border-radius-base);
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .button-group button {
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: var(--primary-color-hover);
+        }
+
+        button:disabled {
+            background-color: var(--text-light-color);
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background-color: var(--secondary-color);
+        }
+
+        button.secondary:hover {
+            background-color: var(--secondary-color-hover);
+        }
+
+        #status-message {
+            margin-top: var(--spacing-md);
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status-success {
+            color: var(--success-color);
+        }
+
+        .status-error {
+            color: var(--error-color);
+        }
+
+        #dashboard-grid {
+            display: grid;
+            gap: var(--spacing-xl);
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+
+        .metric-card {
+            background-color: var(--card-background-color);
+            padding: var(--spacing-xl);
+            border-radius: var(--border-radius-large);
+            box-shadow: var(--shadow-base);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .metric-card h2 {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-light-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .metric-card-subtitle {
+            font-size: 12px;
+            font-weight: 400;
+        }
+
+        .metric-card p {
+            font-size: 30px;
+            font-weight: 600;
+            margin-top: var(--spacing-xs);
+            color: var(--primary-color);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #charts-section {
+            display: grid;
+            gap: var(--spacing-xl);
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            margin-top: var(--spacing-2xl);
+            padding-bottom: var(--spacing-2xl);
+        }
+
+        .chart-card {
+            background-color: var(--card-background-color);
+            padding: var(--spacing-xl);
+            border-radius: var(--border-radius-large);
+            box-shadow: var(--shadow-base);
+            border: 1px solid var(--border-color);
+        }
+
+        .chart-card h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: var(--spacing-lg);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: var(--spacing-xs);
+            display: inline-block;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+            width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            #charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #loader {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: var(--spacing-2xl);
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary-color);
+            animation: spin 1s ease infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
 
         /* Client Management Styles */
-        #client-list { list-style: none; padding: 0; margin-top: var(--spacing-lg); }
-        .client-item { display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-sm); border-bottom: 1px solid var(--border-color); }
-        .client-item:last-child { border-bottom: none; }
-        .client-item-name { font-weight: 500; }
-        .client-item-actions { display: flex; gap: var(--spacing-xs); }
-        .client-item-actions button { width: auto; font-size: 12px; padding: var(--spacing-xs) var(--spacing-sm); }
-        .client-item-actions .delete-btn { background-color: var(--error-color); }
+        #client-list {
+            list-style: none;
+            padding: 0;
+            margin-top: var(--spacing-lg);
+        }
+
+        .client-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-sm);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .client-item:last-child {
+            border-bottom: none;
+        }
+
+        .client-item-name {
+            font-weight: 500;
+        }
+
+        .client-item-actions {
+            display: flex;
+            gap: var(--spacing-xs);
+        }
+
+        .client-item-actions button {
+            width: auto;
+            font-size: 12px;
+            padding: var(--spacing-xs) var(--spacing-sm);
+        }
+
+        .client-item-actions .delete-btn {
+            background-color: var(--error-color);
+        }
 
         /* Date Filter Styles */
         #date-filter-section {
@@ -147,30 +364,36 @@
             border-radius: var(--border-radius-large);
             box-shadow: var(--shadow-base);
         }
+
         #date-filter-section .date-filter-buttons button {
             background-color: var(--secondary-color);
         }
+
         #date-filter-section .date-filter-buttons button.active {
             background-color: var(--primary-color);
         }
+
         #date-filter-section .date-filter-custom {
             display: flex;
             align-items: center;
             gap: var(--spacing-xs);
         }
+
         #date-filter-section .date-filter-custom input[type="date"] {
-             padding: 8px;
-             border: 1px solid var(--border-color);
-             border-radius: var(--border-radius-base);
-             background-color: var(--background-color);
-             color: var(--text-color);
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-base);
+            background-color: var(--background-color);
+            color: var(--text-color);
         }
+
         #date-filter-section .date-filter-custom button {
             font-size: 14px;
             padding: 9px var(--spacing-sm);
         }
     </style>
 </head>
+
 <body>
 
     <div class="container">
@@ -184,7 +407,7 @@
                 <form id="config-form">
                     <fieldset>
                         <legend>Identificação do Cliente</legend>
-                         <div class="form-group">
+                        <div class="form-group">
                             <label for="client-name">Nome do Cliente</label>
                             <input type="text" id="client-name" placeholder="Ex: Agência XYZ" required>
                         </div>
@@ -194,11 +417,14 @@
                         <legend>Conexão Supabase</legend>
                         <div class="form-group">
                             <label for="supabase-url">URL do Supabase</label>
-                            <input type="url" id="supabase-url" placeholder="https://seu-projeto.supabase.co" value="https://ckmtkcpvqooukdzqrsyt.supabase.co" required>
+                            <input type="url" id="supabase-url" placeholder="https://seu-projeto.supabase.co"
+                                value="https://xgtafafdjedohdqyarlz.supabase.co" required>
                         </div>
                         <div class="form-group">
                             <label for="supabase-key">Chave Anônima (anon key)</label>
-                            <input type="text" id="supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrbXRrY3B2cW9vdWtkenFyc3l0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NTg0MzEsImV4cCI6MjA3NzIzNDQzMX0.GrWYqyYPkjkUMTiWNtEmxLwU6kF6-HCiY382-aM57yE" required>
+                            <input type="text" id="supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                                value="eyJhbGciOiJIUzI1NiIsInR5cCI6ImN4ZGJ2ZnVud2xtcmpzd2t6eGxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYyNDUyNTcsImV4cCI6MjA3NzIzNDQzMX0.0G4WywrLgx7L11kFIEeZQQ97jsdEAV161yhDgt-et7s"
+                                required>
                         </div>
                     </fieldset>
 
@@ -212,35 +438,48 @@
                             <label for="leads-id-column">Coluna de ID na Tabela de Leads/Eventos</label>
                             <input type="text" id="leads-id-column" placeholder="numero" value="numero" required>
                         </div>
-                         <div class="form-group">
-                            <label for="qualified-column">Coluna de Qualificado (Booleano: true/false)</label>
-                            <input type="text" id="qualified-column" placeholder="atendimento_finalizado" value="atendimento_finalizado">
-                        </div>
-                         <div class="form-group">
-                            <label for="followup-column">Coluna de Follow-up (Booleano/Timestamp)</label>
-                            <input type="text" id="followup-column" placeholder="followup" value="followup">
-                        </div>
-                         <div class="form-group">
+                        <div class="form-group">
                             <label for="leads-created-at-column">Coluna de Criação do Lead (Timestamp)</label>
                             <input type="text" id="leads-created-at-column" placeholder="created_at" value="created_at">
                         </div>
+
+                    </fieldset>
+                    <fieldset>
+                        <legend>Configuração de Qualificação</legend>
                         <div class="form-group">
-                            <label for="last-inbound-column">Coluna de Última Mensagem Recebida (Timestamp)</label>
-                            <input type="text" id="last-inbound-column" placeholder="last_inbound_at" value="last_inbound_at">
+                            <label for="qualified-table-name">Tabela de Qualificados</label>
+                            <input type="text" id="qualified-table-name" placeholder="tipo_de_qualificados"
+                                value="tipo_de_qualificados">
                         </div>
                         <div class="form-group">
-                            <label for="last-outbound-column">Coluna de Última Mensagem Enviada (Timestamp)</label>
-                            <input type="text" id="last-outbound-column" placeholder="last_outbound_at" value="last_outbound_at">
+                            <label for="qualified-created-at-column">Coluna de Data (Timestamp)</label>
+                            <input type="text" id="qualified-created-at-column" placeholder="created_at"
+                                value="created_at">
+                        </div>
+                        <div class="form-group">
+                            <label for="qualified-autonoma-column">Coluna Qualificação Autônoma</label>
+                            <input type="text" id="qualified-autonoma-column" placeholder="qualificacao_autonoma"
+                                value="qualificacao_autonoma">
+                        </div>
+                        <div class="form-group">
+                            <label for="qualified-hibrida-column">Coluna Qualificação Híbrida</label>
+                            <input type="text" id="qualified-hibrida-column" placeholder="qualificacao_hibrida"
+                                value="qualificacao_hibrida">
+                        </div>
+                        <div class="form-group">
+                            <label for="qualified-intervencao-column">Coluna Intervenção Humana</label>
+                            <input type="text" id="qualified-intervencao-column" placeholder="intervencao_humana"
+                                value="intervencao_humana">
                         </div>
                     </fieldset>
 
                     <fieldset>
                         <legend>Análise de Chats (Segunda Mensagem e Agendamentos)</legend>
-                         <div class="form-group">
+                        <div class="form-group">
                             <label for="chats-table-name">Tabela de Chats (ex: chats_sdr)</label>
-                            <input type="text" id="chats-table-name" placeholder="chats_sdr" value="chats_sdr">
+                            <input type="text" id="chats-table-name" placeholder="chats_sdr" value="memoria">
                         </div>
-                         <div class="form-group">
+                        <div class="form-group">
                             <label for="chats-created-at-column">Coluna de Criação do Chat (Timestamp)</label>
                             <input type="text" id="chats-created-at-column" placeholder="created_at" value="created_at">
                         </div>
@@ -256,7 +495,7 @@
                             <label for="json-content-key">Chave do Conteúdo da Mensagem no JSON (ex: content)</label>
                             <input type="text" id="json-content-key" placeholder="content" value="content">
                         </div>
-                         <div class="form-group">
+                        <div class="form-group">
                             <label for="json-sender-key">Chave do Remetente no JSON (ex: type)</label>
                             <input type="text" id="json-sender-key" placeholder="role" value="type">
                         </div>
@@ -264,60 +503,40 @@
                             <label for="human-sender-value">Valor do Remetente Humano (ex: human)</label>
                             <input type="text" id="human-sender-value" placeholder="user" value="human">
                         </div>
-                        <div class="form-group">
-                            <label for="scheduling-keywords">Palavras-chave de Agendamento (separadas por vírgula)</label>
-                            <input type="text" id="scheduling-keywords" placeholder="confirmado, agendado, combinado" value="confirmado, agendado, combinado">
-                        </div>
-                        <div class="form-group">
-                            <label for="off-hours-keyword">Palavra-chave Qualificação Fora do Horário (ex: *Lead qualificado*)</label>
-                            <input type="text" id="off-hours-keyword" placeholder="*Lead qualificado*" value="*Lead qualificado*">
-                        </div>
+
                     </fieldset>
 
-                    <fieldset>
-                        <legend>Análise de Disparos (Opcional)</legend>
-                         <div class="form-group">
-                            <label for="incoming-shots-table-name">Tabela de Disparos de Entrada (Pendentes)</label>
-                            <input type="text" id="incoming-shots-table-name" placeholder="disparo_entrada" value="disparo_entrada">
-                        </div>
-                        <div class="form-group">
-                            <label for="shots-table-name">Tabela de Disparos de Saída (Histórico)</label>
-                            <input type="text" id="shots-table-name" placeholder="disparo_saida" value="disparo_saida">
-                        </div>
-                        <div class="form-group">
-                            <label for="shot-attempt-column">Coluna de Tentativa de Disparo (Timestamp não nulo)</label>
-                            <input type="text" id="shot-attempt-column" placeholder="created_at" value="created_at">
-                        </div>
-                        <div class="form-group">
-                            <label for="shot-completed-column">Coluna de Disparo Concluído (Booleano)</label>
-                            <input type="text" id="shot-completed-column" placeholder="conseguiu" value="conseguiu">
-                        </div>
-                    </fieldset>
+
 
                     <fieldset>
                         <legend>Análise de Performance da IA (Opcional)</legend>
                         <div class="form-group">
-                            <label for="n8n-executions-table-name">Tabela de Execuções (ex: n8n_executions)</label>
-                            <input type="text" id="n8n-executions-table-name" placeholder="n8n_executions" value="n8n_executions">
+                            <label for="n8n-executions-table-name">Tabela de Execuções (ex:
+                                tempo_medio_de_resposta)</label>
+                            <input type="text" id="n8n-executions-table-name" placeholder="tempo_medio_de_resposta"
+                                value="tempo_medio_de_resposta">
                         </div>
                         <div class="form-group">
                             <label for="execution-started-at-column">Coluna de Início da Execução (Timestamp)</label>
-                            <input type="text" id="execution-started-at-column" placeholder="started_at" value="started_at">
+                            <input type="text" id="execution-started-at-column" placeholder="webhook_entrada"
+                                value="webhook_entrada">
                         </div>
                         <div class="form-group">
                             <label for="execution-finished-at-column">Coluna de Fim da Execução (Timestamp)</label>
-                            <input type="text" id="execution-finished-at-column" placeholder="stopped_at" value="stopped_at">
+                            <input type="text" id="execution-finished-at-column" placeholder="mensagem_humanizada"
+                                value="mensagem_humanizada">
                         </div>
                     </fieldset>
 
                     <div class="button-group">
                         <button type="submit" id="connect-btn">Conectar e Testar</button>
-                        <button type="button" id="save-client-btn" class="secondary">Salvar Configuração do Cliente</button>
+                        <button type="button" id="save-client-btn" class="secondary">Salvar Configuração do
+                            Cliente</button>
                     </div>
                     <p id="status-message"></p>
                 </form>
             </section>
-            
+
             <section id="admin-management-section">
                 <h2>Gerenciamento de Clientes</h2>
                 <ul id="client-list"></ul>
@@ -341,44 +560,21 @@
                     <button id="apply-custom-date">Aplicar</button>
                 </div>
             </section>
-            
+
             <section id="dashboard-grid" class="hidden">
                 <div class="metric-card">
-                    <h2>Total de Disparos Planejados</h2>
-                    <p id="total-planned-shots-value">-</p>
+                    <h2>
+                        <span>Total de Leads</span>
+                        <span id="total-leads-subtitle" class="metric-card-subtitle"></span>
+                    </h2>
+                    <p id="total-leads-value">-</p>
                 </div>
+
                 <div class="metric-card">
-                    <h2>Disparos Pendentes</h2>
-                    <p id="pending-shots-value">-</p>
+                    <h2>Atendimentos Pendentes</h2>
+                    <p id="pending-leads-value">-</p>
                 </div>
-                <div class="metric-card">
-                    <h2>
-                        <span>Disparos com Sucesso</span>
-                        <span id="successful-shots-subtitle" class="metric-card-subtitle"></span>
-                    </h2>
-                    <p id="successful-shots-value">-</p>
-                </div>
-                 <div class="metric-card">
-                    <h2>
-                        <span>Disparos com Falha</span>
-                        <span id="failed-shots-subtitle" class="metric-card-subtitle"></span>
-                    </h2>
-                    <p id="failed-shots-value">-</p>
-                </div>
-                 <div class="metric-card">
-                    <h2>
-                        <span>Leads de Disparos</span>
-                        <span id="shots-with-reply-subtitle" class="metric-card-subtitle"></span>
-                    </h2>
-                    <p id="shots-with-reply-value">-</p>
-                </div>
-                <div class="metric-card">
-                    <h2>
-                        <span>Leads Qualificados</span>
-                        <span id="qualified-leads-subtitle" class="metric-card-subtitle">(Qualificados / Disparos Concluídos)</span>
-                    </h2>
-                    <p id="qualified-leads-value">-</p>
-                </div>
+
                 <div class="metric-card">
                     <h2>
                         <span>2ª Mensagem Válida</span>
@@ -386,34 +582,48 @@
                     </h2>
                     <p id="second-message-value">-</p>
                 </div>
-                <div class="metric-card">
-                    <h2>
-                        <span>Agendamentos</span>
-                        <span id="scheduled-subtitle" class="metric-card-subtitle"></span>
-                    </h2>
-                    <p id="scheduled-value">-</p>
-                </div>
-                 <div class="metric-card">
-                    <h2>
-                        <span>Agendamentos Fora do Horário</span>
-                        <span id="off-hours-scheduled-subtitle" class="metric-card-subtitle"></span>
-                    </h2>
-                    <p id="off-hours-scheduled-value">-</p>
-                </div>
+
+
                 <div class="metric-card">
                     <h2>Tempo Médio de Resposta (IA)</h2>
                     <p id="avg-response-time-value">-</p>
                 </div>
+
                 <div class="metric-card">
-                    <h2>
-                        <span>Leads Recuperados</span>
-                         <span id="recovered-subtitle" class="metric-card-subtitle"></span>
-                    </h2>
-                    <p id="recovered-value">-</p>
+                    <h2>Leads Qualificados (Total)</h2>
+                    <p id="qualified-total-value">-</p>
                 </div>
+
                 <div class="metric-card">
-                    <h2>Total de Leads (Criados)</h2>
-                    <p id="total-leads-value">-</p>
+                    <h2>Qualificação Autônoma (100% IA)</h2>
+                    <p id="qualified-autonoma-value">-</p>
+                </div>
+
+                <div class="metric-card">
+                    <h2>Qualificação Híbrida</h2>
+                    <p id="qualified-hibrida-value">-</p>
+                </div>
+
+                <div class="metric-card">
+                    <h2>Intervenção Humana</h2>
+                    <p id="qualified-intervencao-value">-</p>
+                </div>
+
+
+            </section>
+
+            <section id="charts-section" class="hidden">
+                <div class="chart-card">
+                    <h2>Entrada de Leads por Dia</h2>
+                    <div class="chart-container">
+                        <canvas id="leadsLineChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h2>Entrada por Dia da Semana</h2>
+                    <div class="chart-container">
+                        <canvas id="leadsBarChart"></canvas>
+                    </div>
                 </div>
             </section>
         </main>
@@ -431,9 +641,9 @@
         } catch (e) {
             window.localStorage = {
                 getItem: () => null,
-                setItem: () => {},
-                removeItem: () => {},
-                clear: () => {}
+                setItem: () => { },
+                removeItem: () => { },
+                clear: () => { }
             };
             console.warn("Polyfill: 'localStorage' is not available. Using a mock.");
         }
@@ -451,14 +661,13 @@
             const mainTitle = document.getElementById('main-title');
             const clientList = document.getElementById('client-list');
             const dateFilterSection = document.getElementById('date-filter-section');
-            
+
             const allInputIds = [
-                'client-name', 'supabase-url', 'supabase-key', 'leads-table-name', 
-                'leads-id-column', 'qualified-column', 'followup-column', 'leads-created-at-column',
-                'last-inbound-column', 'last-outbound-column', 'chats-table-name', 'chats-created-at-column',
-                'chats-lead-id-column', 'json-message-column', 'json-content-key', 
-                'json-sender-key', 'human-sender-value', 'scheduling-keywords', 'off-hours-keyword',
-                'incoming-shots-table-name', 'shots-table-name', 'shot-attempt-column', 'shot-completed-column',
+                'client-name', 'supabase-url', 'supabase-key', 'leads-table-name',
+                'leads-id-column', 'leads-created-at-column', 'chats-table-name', 'chats-created-at-column',
+                'chats-lead-id-column', 'json-message-column', 'json-content-key',
+                'json-sender-key', 'human-sender-value',
+                'qualified-table-name', 'qualified-created-at-column', 'qualified-autonoma-column', 'qualified-hibrida-column', 'qualified-intervencao-column',
                 'n8n-executions-table-name', 'execution-started-at-column', 'execution-finished-at-column'
             ];
             const allInputs = allInputIds.reduce((acc, id) => {
@@ -467,54 +676,46 @@
             }, {});
 
             const DEFAULTS = {
-                supabaseUrl: 'https://ckmtkcpvqooukdzqrsyt.supabase.co',
-                supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrbXRrY3B2cW9vdWtkenFyc3l0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2NTg0MzEsImV4cCI6MjA3NzIzNDQzMX0.GrWYqyYPkjkUMTiWNtEmxLwU6kF6-HCiY382-aM57yE',
+                supabaseUrl: 'https://xgtafafdjedohdqyarlz.supabase.co',
+                supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6ImN4ZGJ2ZnVud2xtcmpzd2t6eGxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYyNDUyNTcsImV4cCI6MjA3NzIzNDQzMX0.0G4WywrLgx7L11kFIEeZQQ97jsdEAV161yhDgt-et7s',
                 leadsTableName: 'leads',
                 leadsIdColumn: 'numero',
-                qualifiedColumn: 'atendimento_finalizado',
-                followupColumn: 'followup',
                 leadsCreatedAtColumn: 'created_at',
-                lastInboundColumn: 'last_inbound_at',
-                lastOutboundColumn: 'last_outbound_at',
-                chatsTableName: 'chats_sdr',
+                chatsTableName: 'memoria',
                 chatsCreatedAtColumn: 'created_at',
                 chatsLeadIdColumn: 'session_id',
                 jsonMessageColumn: 'message',
                 jsonContentKey: 'content',
                 jsonSenderKey: 'type',
                 humanSenderValue: 'human',
-                schedulingKeywords: 'confirmado, agendado, combinado',
-                offHoursKeyword: '*Lead qualificado*',
-                incomingShotsTableName: 'disparo_entrada',
-                shotsTableName: 'disparo_saida',
-                shotAttemptColumn: 'created_at',
-                shotCompletedColumn: 'conseguiu',
-                n8nExecutionsTableName: 'n8n_executions',
-                executionStartedAtColumn: 'started_at',
-                executionFinishedAtColumn: 'stopped_at',
+                qualifiedTableName: 'tipo_de_qualificados',
+                qualifiedCreatedAtCol: 'created_at',
+                qualifiedAutonomaColumn: 'qualificacao_autonoma',
+                qualifiedHibridaColumn: 'qualificacao_hibrida',
+                qualifiedIntervencaoColumn: 'intervencao_humana',
+
+                n8nExecutionsTableName: 'tempo_medio_de_resposta',
+                executionStartedAtColumn: 'webhook_entrada',
+                executionFinishedAtColumn: 'mensagem_humanizada',
             };
 
             // --- Elementos do Dashboard ---
-            const totalLeadsEl = document.getElementById('total-leads-value');
-            const qualifiedLeadsEl = document.getElementById('qualified-leads-value');
-            const qualifiedLeadsSubtitleEl = document.getElementById('qualified-leads-subtitle');
+
             const secondMessageEl = document.getElementById('second-message-value');
             const secondMessageSubtitleEl = document.getElementById('second-message-subtitle');
-            const scheduledEl = document.getElementById('scheduled-value');
-            const scheduledSubtitleEl = document.getElementById('scheduled-subtitle');
-            const recoveredEl = document.getElementById('recovered-value');
-            const recoveredSubtitleEl = document.getElementById('recovered-subtitle');
-            const shotsWithReplyEl = document.getElementById('shots-with-reply-value');
-            const shotsWithReplySubtitleEl = document.getElementById('shots-with-reply-subtitle');
-            const totalPlannedShotsEl = document.getElementById('total-planned-shots-value');
-            const pendingShotsEl = document.getElementById('pending-shots-value');
-            const successfulShotsEl = document.getElementById('successful-shots-value');
-            const successfulShotsSubtitleEl = document.getElementById('successful-shots-subtitle');
-            const failedShotsEl = document.getElementById('failed-shots-value');
-            const failedShotsSubtitleEl = document.getElementById('failed-shots-subtitle');
-            const avgResponseTimeEl = document.getElementById('avg-response-time-value');
-            const offHoursScheduledEl = document.getElementById('off-hours-scheduled-value');
-            const offHoursScheduledSubtitleEl = document.getElementById('off-hours-scheduled-subtitle');
+
+            const totalLeadsEl = document.getElementById('total-leads-value');
+            const pendingLeadsEl = document.getElementById('pending-leads-value');
+            const qualifiedTotalEl = document.getElementById('qualified-total-value');
+            const qualifiedAutonomaEl = document.getElementById('qualified-autonoma-value');
+            const qualifiedHibridaEl = document.getElementById('qualified-hibrida-value');
+            const qualifiedIntervencaoEl = document.getElementById('qualified-intervencao-value');
+
+
+
+
+            let leadsLineChart = null;
+            let leadsBarChart = null;
 
             let supabaseClient = null;
             let realtimeChannels = [];
@@ -531,7 +732,7 @@
                     handleAdminMode();
                 }
             }
-            
+
             function handleClientMode(encodedConfig) {
                 console.log("Client mode detected.");
                 configSection.classList.add('hidden');
@@ -541,14 +742,14 @@
                     const configJson = atob(encodedConfig);
                     const partialConfig = JSON.parse(configJson);
                     const config = { ...DEFAULTS, ...partialConfig };
-                    
+
                     if (config.clientName) mainTitle.textContent = `Dashboard de Leads - ${config.clientName}`;
 
                     Object.keys(config).forEach(key => {
                         const inputId = key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-                        if(allInputs[inputId]) allInputs[inputId].value = config[key];
+                        if (allInputs[inputId]) allInputs[inputId].value = config[key];
                     });
-                    
+
                     connectAndLoad(config);
 
                 } catch (error) {
@@ -556,7 +757,7 @@
                     showStatus("Erro: O link de configuração é inválido ou está corrompido.", 'error');
                 }
             }
-            
+
             function handleAdminMode() {
                 console.log("Admin mode detected.");
                 renderClientList();
@@ -581,24 +782,30 @@
             }
 
             async function connectAndLoad(config) {
-                 maxTotalPlannedShots = 0;
-                 setConnectingState(true);
+                maxTotalPlannedShots = 0;
+                setConnectingState(true);
                 try {
+                    if (supabaseClient) {
+                        // Force channel cleanup
+                        realtimeChannels.forEach(channel => channel.unsubscribe());
+                        realtimeChannels = [];
+                    }
                     supabaseClient = supabase.createClient(config.supabaseUrl, config.supabaseKey, {
                         auth: { persistSession: false, autoRefreshToken: false }
                     });
-                    
+
                     // Default to 'all' on first load
                     if (!dateRange.start && !document.querySelector('.date-filter-buttons button.active')) {
-                         document.querySelector('#date-filter-section [data-period="all"]').click();
+                        document.querySelector('#date-filter-section [data-period="all"]').click();
                     } else {
-                         await loadMetrics(config, dateRange);
+                        await loadMetrics(config, dateRange);
                     }
-                    
+
                     setupRealTimeSubscription(config);
-                    
+
                     showStatus('Conectado com sucesso! Exibindo métricas.', 'success');
                     dashboardGrid.classList.remove('hidden');
+                    document.getElementById('charts-section').classList.remove('hidden');
                     dateFilterSection.classList.remove('hidden');
 
                 } catch (error) {
@@ -610,7 +817,7 @@
                             const columnName = columnNameMatch ? columnNameMatch[1] : 'desconhecida';
                             userFriendlyError = `Erro de Configuração: A coluna "${columnName}" não foi encontrada. Verifique se os nomes das colunas estão corretos.`;
                         } else if (error.message.toLowerCase().includes('relation') && error.message.toLowerCase().includes('does not exist')) {
-                             userFriendlyError = `Erro de Configuração: A tabela especificada não foi encontrada. Verifique os nomes das tabelas.`;
+                            userFriendlyError = `Erro de Configuração: A tabela especificada não foi encontrada. Verifique os nomes das tabelas.`;
                         }
                     }
                     showStatus(userFriendlyError, 'error');
@@ -625,7 +832,7 @@
                 const buttons = dateFilterSection.querySelectorAll('.date-filter-buttons button');
                 const startDateInput = document.getElementById('start-date');
                 const endDateInput = document.getElementById('end-date');
-                
+
                 buttons.forEach(button => {
                     button.addEventListener('click', () => {
                         buttons.forEach(btn => btn.classList.remove('active'));
@@ -650,11 +857,11 @@
                             start.setDate(1);
                             start.setHours(0, 0, 0, 0);
                         }
-                        
+
                         dateRange = { start, end };
                         if (start) startDateInput.valueAsDate = start;
                         if (end) endDateInput.valueAsDate = end;
-                        
+
                         if (supabaseClient) loadMetrics(getFormConfig(), dateRange);
                     });
                 });
@@ -671,18 +878,18 @@
                     }
                 });
             }
-            
+
             function getSavedConfigs() {
                 try {
                     const configs = localStorage.getItem(CLIENT_CONFIGS_KEY);
                     return configs ? JSON.parse(configs) : [];
                 } catch (e) { return []; }
             }
-            
+
             function saveConfigs(configs) {
                 localStorage.setItem(CLIENT_CONFIGS_KEY, JSON.stringify(configs));
             }
-            
+
             function renderClientList() {
                 const configs = getSavedConfigs();
                 clientList.innerHTML = '';
@@ -709,9 +916,9 @@
                     if (!id) return;
                     const config = configs.find(c => c.id === id);
                     if (!config) return;
-                    
+
                     if (target.classList.contains('load-btn')) {
-                         Object.keys(config).forEach(key => {
+                        Object.keys(config).forEach(key => {
                             const inputId = key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
                             if (allInputs[inputId]) allInputs[inputId].value = config[key];
                         });
@@ -748,18 +955,18 @@
                 }
                 return cleaned;
             }
-            
+
             function setConnectingState(isConnecting) {
                 connectBtn.disabled = isConnecting;
                 connectBtn.textContent = isConnecting ? 'Conectando...' : 'Conectar e Testar';
                 loader.classList.toggle('hidden', !isConnecting);
                 if (isConnecting) {
-                   statusMessage.textContent = '';
-                   dashboardGrid.classList.add('hidden');
-                   dateFilterSection.classList.add('hidden');
+                    statusMessage.textContent = '';
+                    dashboardGrid.classList.add('hidden');
+                    dateFilterSection.classList.add('hidden');
                 }
             }
-            
+
             function showStatus(message, type) {
                 statusMessage.textContent = message;
                 statusMessage.className = `status-${type}`;
@@ -767,10 +974,10 @@
             }
 
             function getFormConfig() {
-                const config = {};
+                const config = { ...DEFAULTS };
                 allInputIds.forEach(id => {
                     const camelCaseId = id.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
-                    config[camelCaseId] = allInputs[id].value.trim();
+                    if (allInputs[id]) config[camelCaseId] = allInputs[id].value.trim();
                 });
                 config.id = config.clientName.toLowerCase().replace(/\s+/g, '-') + '-' + config.supabaseUrl.split('.')[0].replace('https://', '');
                 return config;
@@ -783,22 +990,21 @@
                 if (!config.supabaseUrl || !config.supabaseKey || !config.leadsTableName || !config.leadsIdColumn) {
                     showStatus('URL, Chave, Tabela de Leads e Coluna de ID de Leads são obrigatórios.', 'error'); return false;
                 }
-                 if (!config.supabaseUrl.includes('supabase.co')) {
+                if (!config.supabaseUrl.includes('supabase.co')) {
                     showStatus('A URL do Supabase parece inválida.', 'error'); return false;
                 }
                 return true;
             }
-           
+
             async function loadMetrics(config, dateRange) {
                 console.log(`Fetching metrics from table: "${config.leadsTableName}" for period:`, dateRange.start ? dateRange : 'All time');
                 if (!supabaseClient) throw new Error('Supabase client not initialized.');
                 const {
-                    leadsTableName, leadsIdColumn, qualifiedColumn, followupColumn, leadsCreatedAtColumn,
-                    chatsTableName, chatsLeadIdColumn, jsonMessageColumn, jsonContentKey, jsonSenderKey, humanSenderValue, schedulingKeywords, chatsCreatedAtColumn, offHoursKeyword,
-                    incomingShotsTableName, shotsTableName, shotAttemptColumn, shotCompletedColumn,
+                    leadsTableName, leadsIdColumn, leadsCreatedAtColumn,
+                    chatsTableName, chatsLeadIdColumn, jsonMessageColumn, jsonContentKey, jsonSenderKey, humanSenderValue, chatsCreatedAtColumn,
                     n8nExecutionsTableName, executionStartedAtColumn, executionFinishedAtColumn
                 } = config;
-                
+
                 const addDateFilter = (query, column) => {
                     if (dateRange && dateRange.start && dateRange.end && column) {
                         return query.gte(column, dateRange.start.toISOString()).lte(column, dateRange.end.toISOString());
@@ -806,12 +1012,7 @@
                     return query;
                 };
 
-                // 1. Fetch TOTAL LEADS Count (Leads CREATED in this period)
-                // This is a cohort metric: "How many new leads entered the system?"
-                let leadsCountQuery = supabaseClient.from(leadsTableName).select(leadsIdColumn, { count: 'exact', head: true }).not(leadsIdColumn, 'is', null);
-                leadsCountQuery = addDateFilter(leadsCountQuery, leadsCreatedAtColumn);
-                const { count: totalLeads, error: leadsError } = await leadsCountQuery;
-                if (leadsError) throw new Error(`Erro ao buscar contagem de leads: ${leadsError.message}`);
+
 
                 // 2. Define data fetching promises for ACTIVITY metrics (Shots, Chats, Scheduling)
                 const fetchAllChatMessages = async () => {
@@ -825,47 +1026,10 @@
                     if (error) throw new Error(`Erro ao buscar dados de chats: ${error.message}`);
                     return data || [];
                 };
-            
-                const fetchScheduledData = async () => {
-                    const required = [schedulingKeywords, chatsTableName, jsonMessageColumn, jsonContentKey, chatsLeadIdColumn, chatsCreatedAtColumn];
-                    if (required.some(f => !f)) return { data: [] };
-                    const keywords = schedulingKeywords.split(',').map(k => k.trim()).filter(k => k);
-                    if (keywords.length === 0) return { data: [] };
-                    const orFilter = keywords.map(keyword => `${jsonMessageColumn}->>${jsonContentKey}.ilike.%${keyword}%`).join(',');
-                    let query = supabaseClient.from(chatsTableName).select(chatsLeadIdColumn).or(orFilter);
-                    query = addDateFilter(query, chatsCreatedAtColumn);
-                    return query;
-                };
 
-                const fetchOutgoingShotsData = async () => {
-                    const empty = { attempts: 0, completed: 0, failed: 0, successfulLeads: [] };
-                    if (!shotsTableName || !shotAttemptColumn || !shotCompletedColumn) return empty;
 
-                    let attemptsQuery = supabaseClient.from(shotsTableName).select('*', { count: 'exact', head: true }).not(shotAttemptColumn, 'is', null);
-                    attemptsQuery = addDateFilter(attemptsQuery, shotAttemptColumn);
-                    const { count: attempts, error: errA } = await attemptsQuery;
-                    if (errA) throw new Error(`Erro ao contar tentativas de disparo: ${errA.message}`);
 
-                    let completedQuery = supabaseClient.from(shotsTableName).select(leadsIdColumn, { count: 'exact' }).not(shotAttemptColumn, 'is', null).eq(shotCompletedColumn, true);
-                    completedQuery = addDateFilter(completedQuery, shotAttemptColumn);
-                    const { data: completedData, count: completed, error: errC } = await completedQuery;
-                    if (errC) throw new Error(`Erro ao buscar disparos concluídos: ${errC.message}`);
 
-                    let failedQuery = supabaseClient.from(shotsTableName).select('*', { count: 'exact', head: true }).not(shotAttemptColumn, 'is', null).eq(shotCompletedColumn, false);
-                    failedQuery = addDateFilter(failedQuery, shotAttemptColumn);
-                    const { count: failed, error: errF } = await failedQuery;
-                    if (errF) throw new Error(`Erro ao contar disparos com falha: ${errF.message}`);
-                    
-                    return { attempts: attempts || 0, completed: completed || 0, failed: failed || 0, successfulLeads: (completedData || []).map(item => normalizePhoneNumber(item[leadsIdColumn])) };
-                };
-                
-                const fetchIncomingShotsCount = async () => {
-                    if (!incomingShotsTableName) return 0;
-                    // Pending shots usually represents current backlog, typically not filtered by date unless specifically asked for "pending created at"
-                    const { count, error } = await supabaseClient.from(incomingShotsTableName).select('*', { count: 'exact', head: true });
-                    if (error) throw new Error(`Erro ao contar disparos pendentes: ${error.message}`);
-                    return count || 0;
-                };
 
                 const fetchAvgResponseTime = async () => {
                     const required = [n8nExecutionsTableName, executionStartedAtColumn, executionFinishedAtColumn];
@@ -884,43 +1048,84 @@
                     return durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
                 };
 
-                const fetchOffHoursScheduling = async () => {
-                    const required = [offHoursKeyword, chatsTableName, jsonMessageColumn, jsonContentKey, chatsCreatedAtColumn];
-                    if (required.some(f => !f)) return 0;
-                    let query = supabaseClient.from(chatsTableName).select(`${chatsCreatedAtColumn}`)
-                        .ilike(`${jsonMessageColumn}->>${jsonContentKey}`, `%${offHoursKeyword}%`);
-                    query = addDateFilter(query, chatsCreatedAtColumn);
+
+
+                const fetchQualifiedMetrics = async () => {
+                    const { qualifiedTableName, qualifiedCreatedAtCol, qualifiedAutonomaColumn, qualifiedHibridaColumn, qualifiedIntervencaoColumn } = config;
+                    if (!qualifiedTableName) return { total: 0, autonoma: 0, hibrida: 0, intervencao: 0 };
+                    let query = supabaseClient.from(qualifiedTableName).select(`${qualifiedAutonomaColumn}, ${qualifiedHibridaColumn}, ${qualifiedIntervencaoColumn}`);
+                    query = addDateFilter(query, qualifiedCreatedAtCol);
                     const { data, error } = await query;
-                    if (error) throw new Error(`Erro ao buscar qualificações fora de hora: ${error.message}`);
-                    if (!data) return 0;
-                    return data.filter(item => {
-                        const utcDate = new Date(item[chatsCreatedAtColumn]);
-                        if (isNaN(utcDate.getTime())) return false;
-                        const spFormatter = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', hour12: false });
-                        const parts = spFormatter.formatToParts(utcDate);
-                        const day = parts.find(p => p.type === 'weekday').value;
-                        const hour = parseInt(parts.find(p => p.type === 'hour').value, 10);
-                        return (day === 'Sat' || day === 'Sun') || (hour < 9 || hour >= 18);
-                    }).length;
+                    if (error) throw new Error(`Erro ao buscar dados de qualificação: ${error.message}`);
+
+                    let autonomaCount = 0;
+                    let hibridaCount = 0;
+                    let intervencaoCount = 0;
+                    (data || []).forEach(row => {
+                        if (row[qualifiedAutonomaColumn] === true || row[qualifiedAutonomaColumn] === 'true') autonomaCount++;
+                        if (row[qualifiedHibridaColumn] === true || row[qualifiedHibridaColumn] === 'true') hibridaCount++;
+                        if (row[qualifiedIntervencaoColumn] === true || row[qualifiedIntervencaoColumn] === 'true') intervencaoCount++;
+                    });
+
+                    return {
+                        autonoma: autonomaCount,
+                        hibrida: hibridaCount,
+                        intervencao: intervencaoCount,
+                        total: autonomaCount + hibridaCount
+                    };
                 };
-            
-                const [ allMessages, { data: scheduledData, error: scheduledError }, outgoingShots, pendingShots, avgResponseTime, offHoursCount ] = await Promise.all([
-                    fetchAllChatMessages(), fetchScheduledData(), fetchOutgoingShotsData(), fetchIncomingShotsCount(), fetchAvgResponseTime(), fetchOffHoursScheduling()
+
+                const [allMessages, avgResponseTime, totalUniqueLeadsData, qualifiedMetrics] = await Promise.all([
+                    fetchAllChatMessages(), fetchAvgResponseTime(),
+                    addDateFilter(supabaseClient.from(leadsTableName).select(`${leadsIdColumn}, ${leadsCreatedAtColumn}`), leadsCreatedAtColumn),
+                    fetchQualifiedMetrics()
                 ]);
-            
-                if (scheduledError) throw new Error(`Erro ao buscar agendamentos: ${scheduledError.message}`);
+
+                if (totalUniqueLeadsData.error) throw new Error(`Erro ao buscar total de leads: ${totalUniqueLeadsData.error.message}`);
+                const rawLeads = totalUniqueLeadsData.data || [];
+
+                // Process chart data
+                const leadsByDay = {}; // For line chart
+                const leadsByDayOfWeek = [0, 0, 0, 0, 0, 0, 0]; // Sun to Sat
+
+                rawLeads.forEach(lead => {
+                    const dateStr = lead[leadsCreatedAtColumn];
+                    if (!dateStr) return;
+
+                    const date = new Date(dateStr);
+                    if (isNaN(date.getTime())) return;
+
+                    // Group by Day (YYYY-MM-DD)
+                    const dayKey = date.toISOString().split('T')[0];
+                    leadsByDay[dayKey] = (leadsByDay[dayKey] || 0) + 1;
+
+                    // Group by Day of Week (Local)
+                    const spDate = new Date(date.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+                    leadsByDayOfWeek[spDate.getDay()] += 1;
+                });
+
+                const uniqueLeads = new Set(rawLeads.map(item => normalizePhoneNumber(item[leadsIdColumn])));
+                console.log(`[DEBUG] Tabela "${leadsTableName}": Encontrados ${rawLeads.length} registros totais, sendo ${uniqueLeads.size} números únicos.`);
+                if (rawLeads.length > 0) console.log(`[DEBUG] Exemplo de leads retornados:`, rawLeads.slice(0, 5));
+
+                const totalUniqueLeads = uniqueLeads.size;
+
+
 
                 // 3. LEAD STATUS LOOKUP (CRITICAL FIX FOR DATE FILTERS)
                 // We need to check the status (Qualified, Followup, etc.) of the leads involved in the ACTIVITIES above.
                 // We do NOT filter this lookup by "Lead Created At", because we want to know if a lead contacted TODAY is qualified, regardless of when they were born.
-                
-                const activeLeadIds = new Set();
-                outgoingShots.successfulLeads.forEach(id => activeLeadIds.add(id));
-                allMessages.forEach(msg => activeLeadIds.add(normalizePhoneNumber(msg[chatsLeadIdColumn])));
-                (scheduledData || []).forEach(item => activeLeadIds.add(normalizePhoneNumber(item[chatsLeadIdColumn])));
 
-                // Convert Set to Array for .in() query (chunking if necessary, but assuming manageable size for dashboard)
+                const activeLeadIds = new Set();
+                allMessages.forEach(msg => activeLeadIds.add(normalizePhoneNumber(msg[chatsLeadIdColumn])));
+
+                // Denominator for relative metrics is now the total unique active leads in the period
                 const uniqueActiveIds = Array.from(activeLeadIds).filter(Boolean);
+                const totalActiveLeads = uniqueActiveIds.length;
+
+                console.log(`[DEBUG] Leads Ativos identificados (Denominador): ${totalActiveLeads}`);
+                if (uniqueActiveIds.length > 0) console.log(`[DEBUG] Exemplos de IDs ativos:`, uniqueActiveIds.slice(0, 10));
+
                 const leadStatusMap = new Map();
 
                 if (uniqueActiveIds.length > 0) {
@@ -931,9 +1136,9 @@
                         const chunk = uniqueActiveIds.slice(i, i + chunkSize);
                         const { data: statusData, error: statusError } = await supabaseClient
                             .from(leadsTableName)
-                            .select(`${leadsIdColumn}, ${qualifiedColumn}, ${followupColumn}`)
+                            .select(`${leadsIdColumn}`)
                             .in(leadsIdColumn, chunk);
-                        
+
                         if (!statusError && statusData) {
                             statusData.forEach(l => {
                                 leadStatusMap.set(normalizePhoneNumber(l[leadsIdColumn]), l);
@@ -942,78 +1147,138 @@
                     }
                 }
 
-                // 4. Calculate Metrics based on leadStatusMap (Dictionary)
-                
-                const totalPlannedShots = (outgoingShots.attempts || 0) + (pendingShots || 0);
-                
-                // Qualified Leads: Leads who received a shot in this period AND are marked qualified (regardless of creation date)
-                const qualifiedFromShotsNumerator = outgoingShots.successfulLeads.filter(id => {
-                    const lead = leadStatusMap.get(id);
-                    return lead && lead[qualifiedColumn] === true;
-                }).length;
 
-                // Shots with Reply: Shots sent in this period where the Lead exists in our DB (Map check confirms existence)
-                const shotsWithReplyNumerator = outgoingShots.successfulLeads.filter(id => leadStatusMap.has(id)).length;
-                
-                // Second Message: Leads active in this period with >= 2 messages
+
+                // DIAGNOSTIC: Find leads in 'leads' table with NO activity in 'memoria'
+                const ghostLeads = Array.from(uniqueLeads).filter(id => !activeLeadIds.has(id));
+                console.log(`[DIAGNOSTICO] Existem ${ghostLeads.length} leads na base sem atividade no período:`, ghostLeads);
+
+                // Numerators
                 const messageCountsByLead = allMessages.reduce((acc, msg) => {
                     const leadId = normalizePhoneNumber(msg[chatsLeadIdColumn]);
                     if (leadId) acc[leadId] = (acc[leadId] || 0) + 1;
                     return acc;
                 }, {});
-                // For the "2nd Message" metric, we usually look at the pool of leads who received shots.
-                const secondMessageNumerator = outgoingShots.successfulLeads.filter(id => (messageCountsByLead[id] || 0) >= 2).length;
+                const secondMessageNumerator = Object.values(messageCountsByLead).filter(count => count >= 2).length;
 
-                const scheduledCount = new Set((scheduledData || []).map(item => normalizePhoneNumber(item[chatsLeadIdColumn]))).size;
-                
-                // Recovered: Leads active in this period who are marked recovered
-                // (Note: This is an approximation. Ideally we'd filter by 'recovered_at' timestamp, but we use the active pool + status flag)
-                let recoveredCount = 0;
-                if (followupColumn && qualifiedColumn) {
-                    recoveredCount = Array.from(leadStatusMap.values()).filter(lead => lead[followupColumn] && lead[qualifiedColumn] === true).length;
-                }
-                
+                const pendingLeads = totalUniqueLeads - (qualifiedMetrics.autonoma + qualifiedMetrics.hibrida + qualifiedMetrics.intervencao);
+
                 updateUI({
-                    total: totalLeads || 0, totalPlanned: totalPlannedShots, pending: pendingShots, avgResponseTime, offHoursCount,
-                    qualified: { numerator: qualifiedFromShotsNumerator, denominator: outgoingShots.completed },
-                    secondMessageData: { numerator: secondMessageNumerator, denominator: shotsWithReplyNumerator },
-                    scheduled: { numerator: scheduledCount, denominator: shotsWithReplyNumerator },
-                    recovered: { numerator: recoveredCount, denominator: shotsWithReplyNumerator },
-                    shotsData: { attempts: outgoingShots.attempts, completed: outgoingShots.completed, failed: outgoingShots.failed },
-                    shotsWithReplyData: { numerator: shotsWithReplyNumerator, denominator: outgoingShots.successfulLeads.length }
+                    avgResponseTime,
+                    totalLeads: totalUniqueLeads,
+                    pendingLeads: pendingLeads,
+                    leadsTableUsed: leadsTableName,
+                    supabaseUrl: config.supabaseUrl,
+                    qualified: qualifiedMetrics,
+                    secondMessageData: { numerator: secondMessageNumerator, denominator: totalActiveLeads },
+                    leadsChartsData: { leadsByDay, leadsByDayOfWeek }
                 });
             }
 
+            const avgResponseTimeEl = document.getElementById('avg-response-time-value');
+
             function updateUI(metrics) {
-                totalLeadsEl.textContent = metrics.total;
-                maxTotalPlannedShots = Math.max(maxTotalPlannedShots, metrics.totalPlanned || 0);
-                totalPlannedShotsEl.textContent = maxTotalPlannedShots;
-                pendingShotsEl.textContent = metrics.pending;
+                totalLeadsEl.textContent = metrics.totalLeads;
+                if (pendingLeadsEl) pendingLeadsEl.textContent = metrics.pendingLeads;
+                const totalLeadsSubtitleEl = document.getElementById('total-leads-subtitle');
+                if (totalLeadsSubtitleEl && metrics.supabaseUrl) {
+                    const projectId = metrics.supabaseUrl.split('.')[0].replace('https://', '');
+                    totalLeadsSubtitleEl.textContent = `(Tabela: ${metrics.leadsTableUsed} em ${projectId})`;
+                }
                 avgResponseTimeEl.textContent = metrics.avgResponseTime > 0 ? `${metrics.avgResponseTime.toFixed(1)}s` : '-';
-                
+
+                if (metrics.qualified) {
+                    qualifiedTotalEl.textContent = metrics.qualified.total;
+                    qualifiedAutonomaEl.textContent = metrics.qualified.autonoma;
+                    qualifiedHibridaEl.textContent = metrics.qualified.hibrida;
+                    qualifiedIntervencaoEl.textContent = metrics.qualified.intervencao;
+                }
+
                 const updateCard = (el, subEl, { numerator, denominator }) => {
                     const percent = denominator > 0 ? (numerator / denominator) * 100 : 0;
                     el.textContent = `${percent.toFixed(1)}%`;
                     subEl.textContent = `(${numerator} de ${denominator})`;
                 };
-                
-                updateCard(qualifiedLeadsEl, qualifiedLeadsSubtitleEl, metrics.qualified);
+
                 updateCard(secondMessageEl, secondMessageSubtitleEl, metrics.secondMessageData);
-                updateCard(scheduledEl, scheduledSubtitleEl, metrics.scheduled);
-                updateCard(recoveredEl, recoveredSubtitleEl, metrics.recovered);
-                updateCard(successfulShotsEl, successfulShotsSubtitleEl, { numerator: metrics.shotsData.completed, denominator: metrics.shotsData.attempts });
-                updateCard(failedShotsEl, failedShotsSubtitleEl, { numerator: metrics.shotsData.failed, denominator: metrics.shotsData.attempts });
-                updateCard(shotsWithReplyEl, shotsWithReplySubtitleEl, metrics.shotsWithReplyData);
-                updateCard(offHoursScheduledEl, offHoursScheduledSubtitleEl, { numerator: metrics.offHoursCount, denominator: metrics.qualified.numerator });
+
+                if (metrics.leadsChartsData) {
+                    updateCharts(metrics.leadsChartsData);
+                }
+            }
+
+            function updateCharts({ leadsByDay, leadsByDayOfWeek }) {
+                // Line Chart - Leads per Day
+                const lineCtx = document.getElementById('leadsLineChart').getContext('2d');
+                const sortedDays = Object.keys(leadsByDay).sort();
+                const lineData = sortedDays.map(day => leadsByDay[day]);
+                const lineLabels = sortedDays.map(day => {
+                    const [y, m, d] = day.split('-');
+                    return `${d}/${m}`;
+                });
+
+                if (leadsLineChart) leadsLineChart.destroy();
+                leadsLineChart = new Chart(lineCtx, {
+                    type: 'line',
+                    data: {
+                        labels: lineLabels,
+                        datasets: [{
+                            label: 'Leads',
+                            data: lineData,
+                            borderColor: '#14b8a6',
+                            backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+                // Bar Chart - Day of Week
+                const barCtx = document.getElementById('leadsBarChart').getContext('2d');
+                const dayLabels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+                if (leadsBarChart) leadsBarChart.destroy();
+                leadsBarChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: dayLabels,
+                        datasets: [{
+                            label: 'Total de Leads',
+                            data: leadsByDayOfWeek,
+                            backgroundColor: '#14b8a6',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
             }
 
             function setupRealTimeSubscription(config) {
-                 if (realtimeChannels.length > 0) {
+                if (realtimeChannels.length > 0) {
                     realtimeChannels.forEach(channel => channel.unsubscribe());
                     realtimeChannels = [];
                 }
-                
-                const tables = [config.leadsTableName, config.chatsTableName, config.shotsTableName, config.incomingShotsTableName].filter(Boolean);
+
+                const tables = [config.leadsTableName, config.chatsTableName].filter(Boolean);
                 const uniqueTables = [...new Set(tables)];
 
                 uniqueTables.forEach(tableName => {
@@ -1035,4 +1300,5 @@
         });
     </script>
 </body>
+
 </html>
